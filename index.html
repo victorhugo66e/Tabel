@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>منشئ الجداول</title>
+<style>
+:root{--blue:#1d4ed8;--bg:#f3f6fa;--line:#8d98a8;--head:#d9dde3;--text:#111827}
+*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:Arial,Tahoma,sans-serif;background:var(--bg);color:var(--text)}
+header{background:var(--blue);color:#fff;padding:16px;text-align:center;box-shadow:0 2px 8px #0002}header h1{margin:0;font-size:25px}
+.wrap{max-width:1250px;margin:auto;padding:16px}.card{background:#fff;border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 2px 14px #0001}
+.home h2{text-align:center;margin-top:0}.home-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.big{height:145px;background:#fff;border:2px solid #dbe4f0;border-radius:14px;cursor:pointer;font-size:20px;font-weight:700}.big:hover{border-color:#93c5fd;background:#f8fbff}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:end}.toolbar label{font-weight:700;display:flex;flex-direction:column;gap:5px}.toolbar input,.toolbar select{font:inherit;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;min-width:135px}.toolbar .small{min-width:85px;width:85px}
+button{border:0;border-radius:9px;padding:11px 15px;font:inherit;font-weight:700;cursor:pointer}.primary{background:var(--blue);color:#fff}.secondary{background:#e8eef7;color:#172033}.danger{background:#fee2e2;color:#991b1b}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.printtitle{text-align:center;font-size:24px;font-weight:700;margin:8px 0 12px}.subtitle{text-align:center;font-size:16px;margin:-5px 0 10px;color:#374151}.tablewrap{overflow:auto;border:1px solid #cbd5e1;border-radius:9px;margin-top:12px;background:#fff}
+table{border-collapse:collapse;width:100%;background:#fff;table-layout:fixed}th,td{border:1px solid var(--line);padding:0;text-align:center;vertical-align:middle}th{background:var(--head);font-weight:700;height:42px;padding:6px}td.daynum{background:#dfe3e8;font-weight:700;width:62px}td.weekday{background:#e8ebee;font-weight:700;width:92px;white-space:nowrap}td.edit{height:38px;min-width:110px}td.edit input{width:100%;height:100%;min-height:37px;border:0;background:transparent;text-align:center;font:inherit;font-size:16px;padding:4px;outline:0}td.edit input:focus{background:#eef5ff;box-shadow:inset 0 0 0 2px #60a5fa}
+.stage-table th:first-child,.stage-table td:first-child{width:110px}.stage-table th:not(:first-child){font-size:15px}.stage-table td.edit{height:37px}
+.hidden{display:none!important}.hint{color:#4b5563;font-size:14px;margin:8px 0 0}
+@media(max-width:800px){.home-grid{grid-template-columns:1fr}.toolbar{display:grid;grid-template-columns:1fr 1fr}.toolbar label:last-child{grid-column:1/-1}.tablewrap{margin-left:-4px;margin-right:-4px}.printtitle{font-size:20px}}
+@media print{
+  @page{size:A4 landscape;margin:7mm}
+  body{background:#fff}.noprint,header{display:none!important}.wrap{max-width:none;padding:0}.card{box-shadow:none;border:0;padding:0;margin:0}.tablewrap{overflow:visible;border:0;margin:0}.printtitle{font-size:20px;margin:0 0 5px}.subtitle{font-size:11px;margin:0 0 5px;color:#000}
+  table{width:100%;font-size:10px}.stage-table th{height:28px;padding:3px;font-size:10px}.stage-table td.edit{height:25px}.stage-table td.edit input{min-height:24px;font-size:10px;padding:1px}.stage-table th:first-child,.stage-table td:first-child{width:76px}.stage-table td.daynum{width:0}.duty-table th{height:28px;padding:3px;font-size:10px}.duty-table td.edit{height:25px}.duty-table td.edit input{min-height:24px;font-size:10px;padding:1px}.duty-table td.weekday{width:70px}.duty-table td.daynum{width:42px}
+}
+</style>
+</head>
+<body>
+<header><h1>منشئ الجداول</h1></header>
+<div class="wrap">
+<section id="home" class="card">
+  <h2>اختر نوع الجدول</h2>
+  <div class="home-grid">
+    <button class="big" onclick="openTable('work')">📋<br>جدول الدوام</button>
+    <button class="big" onclick="openTable('stages')">🎓<br>جدول الستاجات</button>
+    <button class="big" onclick="openTable('duty')">👨‍⚕️<br>جدول المناوبات</button>
+  </div>
+</section>
+
+<section id="editor" class="card hidden">
+  <div class="noprint">
+    <button class="secondary" onclick="goHome()">← الرئيسية</button>
+    <div id="controls" class="toolbar" style="margin-top:12px"></div>
+    <div class="actions">
+      <button class="primary" onclick="window.print()">📄 طباعة / حفظ PDF</button>
+      <button class="secondary" onclick="saveTable()">💾 حفظ</button>
+      <button class="danger" onclick="clearTable()">مسح بيانات الشهر</button>
+    </div>
+    <div class="hint">اضغط داخل أي خانة واكتب الاسم مباشرة. البيانات تُحفظ على الجهاز لهذا الشهر.</div>
+  </div>
+  <div id="printTitle" class="printtitle"></div>
+  <div id="printSubtitle" class="subtitle"></div>
+  <div class="tablewrap"><table id="grid"></table></div>
+</section>
+</div>
+
+<script>
+const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const MONTHS=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+const STAGE_HEADS=['اليوم','سحب','CBC','الكيمياء','بول وراسب','تسجيل + شوارد','مناعات (ESR) + فيدال/رايت + تصالب'];
+let type='';
+let cfg={month:new Date().getMonth(),year:new Date().getFullYear(),people:4,tech:1,title:''};
+
+function monthDays(){
+  const n=new Date(cfg.year,cfg.month+1,0).getDate(), out=[];
+  for(let d=1;d<=n;d++){
+    const date=new Date(cfg.year,cfg.month,d), wd=date.getDay();
+    if(wd<=4) out.push({d,wd,day:DAYS[wd]});
+  }
+  return out;
+}
+function openTable(t){
+  type=t; const now=new Date(); cfg.month=now.getMonth(); cfg.year=now.getFullYear();
+  cfg.people=t==='stages'?4:4; cfg.tech=1;
+  cfg.title=t==='stages'?'ستاجات '+MONTHS[cfg.month]+' '+cfg.year:t==='duty'?'المناوبات '+MONTHS[cfg.month]+' '+cfg.year:'الدوام '+MONTHS[cfg.month]+' '+cfg.year;
+  document.getElementById('home').classList.add('hidden'); document.getElementById('editor').classList.remove('hidden');
+  renderControls(); renderGrid(); loadTable();
+}
+function goHome(){document.getElementById('editor').classList.add('hidden');document.getElementById('home').classList.remove('hidden')}
+function renderControls(){
+  let h=`<label>الشهر<select id="month" onchange="changePeriod()">${MONTHS.map((m,i)=>`<option value="${i}" ${i===cfg.month?'selected':''}>${m}</option>`).join('')}</select></label>`;
+  h+=`<label>السنة<input class="small" id="year" type="number" min="2000" max="2100" value="${cfg.year}" onchange="changePeriod()"></label>`;
+  if(type!=='stages') h+=`<label>${type==='duty'?'عدد أعمدة المناوبة':'عدد الأطباء'}<input class="small" id="people" type="number" min="1" max="8" value="${cfg.people}" onchange="changeColumns()"></label>`;
+  if(type==='work') h+=`<label>عدد الفنيين<input class="small" id="tech" type="number" min="1" max="4" value="${cfg.tech}" onchange="changeColumns()"></label>`;
+  h+=`<label style="flex:1;min-width:240px">عنوان الجدول<input id="title" value="${escapeAttr(cfg.title)}" oninput="updateTitle()"></label>`;
+  document.getElementById('controls').innerHTML=h;
+}
+function changePeriod(){cfg.month=+document.getElementById('month').value;cfg.year=+document.getElementById('year').value;renderGrid();loadTable()}
+function changeColumns(){cfg.people=Math.max(1,Math.min(8,+document.getElementById('people').value||1));if(type==='work')cfg.tech=Math.max(1,Math.min(4,+document.getElementById('tech').value||1));renderControls();renderGrid();loadTable()}
+function headers(){
+  if(type==='stages') return STAGE_HEADS;
+  if(type==='duty') return ['اليوم','التاريخ',...Array.from({length:cfg.people},(_,i)=>'مناوبة '+(i+1))];
+  return ['اليوم','التاريخ',...Array.from({length:cfg.people},(_,i)=>'طبيب '+(i+1)),...Array.from({length:cfg.tech},(_,i)=>'الفني المخبر '+(i+1)),'ملاحظات'];
+}
+function renderGrid(){
+  const rows=monthDays(), heads=headers(); let html='';
+  html+='<thead><tr>'+heads.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>';
+  rows.forEach((r,ri)=>{
+    html+='<tr>';
+    if(type==='stages'){
+      html+=`<td class="weekday">${r.day}<br>${r.d}</td>`;
+      for(let c=1;c<heads.length;c++) html+=cell(ri,c);
+    }else{
+      html+=`<td class="weekday">${r.day}</td><td class="daynum">${r.d}</td>`;
+      for(let c=2;c<heads.length;c++) html+=cell(ri,c);
+    }
+    html+='</tr>';
+  });
+  html+='</tbody>';
+  const table=document.getElementById('grid'); table.className=(type==='stages'?'stage-table ':'duty-table ')+(type==='duty'?'duty-table':''); table.innerHTML=html;
+  updateTitle();
+  document.querySelectorAll('#grid input').forEach(i=>i.addEventListener('keydown',moveNext));
+}
+function cell(r,c){return `<td class="edit"><input autocomplete="off" data-r="${r}" data-c="${c}" aria-label="خلية ${r+1}-${c}"></td>`}
+function updateTitle(){
+  const input=document.getElementById('title'); if(input) cfg.title=input.value;
+  document.getElementById('printTitle').textContent=cfg.title||'';
+  document.getElementById('printSubtitle').textContent=`${MONTHS[cfg.month]} ${cfg.year} — الأحد إلى الخميس`;
+}
+function key(){return `schedule_v2_${type}_${cfg.year}_${cfg.month}`}
+function saveTable(silent=false){
+  updateTitle(); const vals={};document.querySelectorAll('#grid input').forEach(e=>vals[e.dataset.r+'_'+e.dataset.c]=e.value);
+  localStorage.setItem(key(),JSON.stringify({title:cfg.title,vals})); if(!silent) alert('تم حفظ الجدول ✓');
+}
+function loadTable(){
+  const raw=localStorage.getItem(key()); if(!raw)return;
+  try{const data=JSON.parse(raw);if(data.title){cfg.title=data.title;const t=document.getElementById('title');if(t)t.value=data.title}Object.entries(data.vals||{}).forEach(([k,v])=>{const [r,c]=k.split('_');const e=document.querySelector(`#grid input[data-r="${r}"][data-c="${c}"]`);if(e)e.value=v});updateTitle()}catch(e){}
+}
+function clearTable(){if(!confirm('مسح بيانات هذا الشهر؟'))return;document.querySelectorAll('#grid input').forEach(e=>e.value='');localStorage.removeItem(key())}
+function moveNext(e){if(e.key!=='Enter')return;e.preventDefault();const all=[...document.querySelectorAll('#grid input')],i=all.indexOf(e.target);if(all[i+1]){all[i+1].focus();all[i+1].select()}}
+function escapeAttr(s){return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+window.addEventListener('beforeprint',()=>saveTable(true));
+</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));</script>
+</body>
+</html>
